@@ -78,6 +78,9 @@ The integration creates multiple sub-devices:
 | Heat amount | Total heat energy (kWh) |
 | Power | Current heat output (W) |
 | Volume | Total flow volume (l) |
+| Flow rate | Current flow rate of the heat meter (l/h) |
+| Heat meter supply / return temperature | Primary side, measured by the heat meter |
+| Heat meter spread | Difference between supply and return (K) |
 
 ### Heating Circuit (per active circuit)
 | Entity | Description |
@@ -92,6 +95,7 @@ The integration creates multiple sub-devices:
 | Entity | Description |
 |--------|-------------|
 | Temperature top / bottom | Storage sensors |
+| Supply temperature actual boiler 1 | Supply temperature of the boiler charging circuit |
 | Buffer pump speed | Current pump speed (%) |
 | Switch-on / switch-off temperature | Read-only (not writable via Modbus) |
 
@@ -128,7 +132,7 @@ Some entities are created but disabled, because they either act directly on the 
 
 - **Heating program** (screed program, runs for several days)
 - **Manual primary valve** (opens/closes the primary valve manually)
-- **Heat amount / Power / Volume** of the internal heat meter (report 0 without a connected meter)
+- **Heat amount / Power / Volume / Flow rate / supply, return and spread** of the internal heat meter (report 0 without a connected meter)
 
 ## Checking whether writes are applied
 

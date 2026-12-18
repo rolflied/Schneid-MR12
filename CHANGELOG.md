@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an der Integration. Format angelehnt an
 
 ## [0.4.1] – unveröffentlicht
 
+### Hinzugefügt
+- Sensoren des internen Wärmezählers: **Durchfluss** (l/h, Register 40745),
+  **Wärmezähler Vorlauf**, **Rücklauf** und **Spreizung** (40746–40748). Sie
+  werden in einem eigenen Block gelesen und sind wie die übrigen
+  Wärmezähler-Werte standardmäßig deaktiviert.
+- Sensor **Vorlauf Ist Boiler 1** (Register 40700, Temperatur Vorlauf
+  Lademodul). Der Wert wurde bisher gelesen, aber nicht als Entität angeboten.
+
 ### Behoben
 - **Werte konnten nach dem Start einfrieren, ohne dass etwas im Log stand.**
   Ein Abfragezyklus hat jetzt eine Obergrenze von 60 s. Bei Timeout oder
