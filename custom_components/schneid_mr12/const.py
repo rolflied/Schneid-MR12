@@ -102,6 +102,12 @@ REG_VOLUMEN_L       = 733   # Volumen LOW-Word
 REG_LEISTUNG_H      = 734   # Leistung HIGH-Word (W)
 REG_LEISTUNG_L      = 735   # Leistung LOW-Word
 
+# Wärmezähler integriert – Durchfluss und Temperaturen (16 Bit)
+REG_WZ_DURCHFLUSS_INT   = 745   # WZ Durchfluss int, l/h
+REG_WZ_RL_TEMP          = 746   # WZ Rücklauftemp., x,xx°C
+REG_WZ_VL_TEMP          = 747   # WZ Vorlauftemp., x,xx°C
+REG_WZ_SPREIZUNG        = 748   # WZ Spreizung, x,xx K
+
 # HK1 Heizkurve – Sollwerte (R/W, Einheit: °C)
 REG_HK1_VL_SOLL_20AT   = 117   # HK1 VL Soll bei +20°C AT
 REG_HK1_VL_SOLL_5AT    = 118   # HK1 VL Soll bei +5°C AT

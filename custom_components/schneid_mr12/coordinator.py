@@ -41,7 +41,7 @@ _LOGGER = logging.getLogger(__name__)
 # Rücklesung sieht deshalb nur den Spiegel.
 WRITE_VERIFY_DELAY = 60  # Sekunden
 
-# Obergrenze für einen kompletten Abfragezyklus (7 Blöcke). Jede einzelne Anfrage
+# Obergrenze für einen kompletten Abfragezyklus (8 Blöcke). Jede einzelne Anfrage
 # hat zusätzlich das Timeout der Verbindung (10 s); diese Grenze fängt alles ab,
 # was trotzdem hängen bleibt, damit der Coordinator nie stumm stehen bleibt.
 UPDATE_TIMEOUT = 60  # Sekunden
@@ -331,6 +331,18 @@ class SchneidModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             data["waermemenge_fw"] = _read32(regs, 0) / 10   # 40730+40731
             data["volumen_fw"]     = _read32(regs, 2)         # 40732+40733
             data["leistung_fw"]    = _read32(regs, 4)         # 40734+40735
+
+        # ── Block 3d: Wärmezähler – Durchfluss + Temperaturen (40745-40748, 4 Reg.) ──
+        # 40745: Durchfluss (int, l/h)
+        # 40746: Rücklauftemp. (x,xx °C), 40747: Vorlauftemp. (x,xx °C)
+        # 40748: Spreizung (x,xx K)
+        # Eigener Block: Lehnt das Gerät ihn ab, bleibt Block 3b (Wärmemenge) unberührt.
+        # Beim Durchfluss gilt 126 NICHT als Sentinel (126 l/h ist ein normaler Wert).
+        if (regs := await self._read_block(745, 4)) is not None:
+            if regs[0] not in _SENTINEL_TEMP: data["wz_durchfluss"]            = regs[0]
+            if (v := _temp100(regs[1])) is not None: data["wz_rl_temp"]        = v
+            if (v := _temp100(regs[2])) is not None: data["wz_vl_temp"]        = v
+            if (v := _temp100(regs[3])) is not None: data["wz_spreizung"]      = v
 
         # ── Block 3c: HK1 Heizkurve-Sollwerte (40117-40121, 5 Reg.) ──────────
         if (regs := await self._read_block(117, 5)) is not None:

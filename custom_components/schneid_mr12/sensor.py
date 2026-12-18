@@ -17,6 +17,7 @@ from homeassistant.const import (
     UnitOfPower,
     UnitOfTemperature,
     UnitOfVolume,
+    UnitOfVolumeFlowRate,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -218,6 +219,50 @@ SENSOR_DESC_FW: tuple[SchneidSensorDescription, ...] = (
         # Interner Wärmezähler liefert ohne angeschlossenen Zähler dauerhaft 0
         entity_registry_enabled_default=False,
     ),
+    SchneidSensorDescription(
+        key="wz_durchfluss",
+        data_key="wz_durchfluss",
+        name="Durchfluss",
+        native_unit_of_measurement=UnitOfVolumeFlowRate.LITERS_PER_HOUR,
+        device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        icon="mdi:water-sync",
+        # Kommt vom Wärmezähler; ohne angeschlossenen Zähler dauerhaft 0
+        entity_registry_enabled_default=False,
+    ),
+    SchneidSensorDescription(
+        key="wz_vl_temp",
+        data_key="wz_vl_temp",
+        name="Wärmezähler Vorlauf",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        icon="mdi:thermometer-water",
+        entity_registry_enabled_default=False,
+    ),
+    SchneidSensorDescription(
+        key="wz_rl_temp",
+        data_key="wz_rl_temp",
+        name="Wärmezähler Rücklauf",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        icon="mdi:thermometer-water",
+        entity_registry_enabled_default=False,
+    ),
+    SchneidSensorDescription(
+        key="wz_spreizung",
+        data_key="wz_spreizung",
+        name="Wärmezähler Spreizung",
+        native_unit_of_measurement=UnitOfTemperature.KELVIN,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        icon="mdi:thermometer-lines",
+        entity_registry_enabled_default=False,
+    ),
 )
 
 # ─── Pufferspeicher-Sensoren ──────────────────────────────────────────────────
@@ -259,6 +304,16 @@ SENSOR_DESC_PUFFER: tuple[SchneidSensorDescription, ...] = (
         name="Status Boiler 1",
         icon="mdi:water-boiler",
         enum_map=STATUS_BOILERKREIS,
+    ),
+    SchneidSensorDescription(
+        key="vl_lademodul1",
+        data_key="vl_lademodul1",
+        name="Vorlauf Ist Boiler 1",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        icon="mdi:thermometer-water",
     ),
     SchneidSensorDescription(
         key="einschalt_puffer",

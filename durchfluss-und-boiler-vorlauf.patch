@@ -1,0 +1,179 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e76789d..fc63dce 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an der Integration. Format angelehnt an
+ 
+ ## [0.4.1] – unveröffentlicht
+ 
++### Hinzugefügt
++- Sensoren des internen Wärmezählers: **Durchfluss** (l/h, Register 40745),
++  **Wärmezähler Vorlauf**, **Rücklauf** und **Spreizung** (40746–40748). Sie
++  werden in einem eigenen Block gelesen und sind wie die übrigen
++  Wärmezähler-Werte standardmäßig deaktiviert.
++- Sensor **Vorlauf Ist Boiler 1** (Register 40700, Temperatur Vorlauf
++  Lademodul). Der Wert wurde bisher gelesen, aber nicht als Entität angeboten.
++
+ ### Behoben
+ - **Werte konnten nach dem Start einfrieren, ohne dass etwas im Log stand.**
+   Ein Abfragezyklus hat jetzt eine Obergrenze von 60 s. Bei Timeout oder
+diff --git a/README.md b/README.md
+index f48c93f..2068186 100644
+--- a/README.md
++++ b/README.md
+@@ -78,6 +78,9 @@ The integration creates multiple sub-devices:
+ | Heat amount | Total heat energy (kWh) |
+ | Power | Current heat output (W) |
+ | Volume | Total flow volume (l) |
++| Flow rate | Current flow rate of the heat meter (l/h) |
++| Heat meter supply / return temperature | Primary side, measured by the heat meter |
++| Heat meter spread | Difference between supply and return (K) |
+ 
+ ### Heating Circuit (per active circuit)
+ | Entity | Description |
+@@ -92,6 +95,7 @@ The integration creates multiple sub-devices:
+ | Entity | Description |
+ |--------|-------------|
+ | Temperature top / bottom | Storage sensors |
++| Supply temperature actual boiler 1 | Supply temperature of the boiler charging circuit |
+ | Buffer pump speed | Current pump speed (%) |
+ | Switch-on / switch-off temperature | Read-only (not writable via Modbus) |
+ 
+@@ -128,7 +132,7 @@ Some entities are created but disabled, because they either act directly on the
+ 
+ - **Heating program** (screed program, runs for several days)
+ - **Manual primary valve** (opens/closes the primary valve manually)
+-- **Heat amount / Power / Volume** of the internal heat meter (report 0 without a connected meter)
++- **Heat amount / Power / Volume / Flow rate / supply, return and spread** of the internal heat meter (report 0 without a connected meter)
+ 
+ ## Checking whether writes are applied
+ 
+diff --git a/custom_components/schneid_mr12/const.py b/custom_components/schneid_mr12/const.py
+index c7f5a10..1538ca4 100644
+--- a/custom_components/schneid_mr12/const.py
++++ b/custom_components/schneid_mr12/const.py
+@@ -102,6 +102,12 @@ REG_VOLUMEN_L       = 733   # Volumen LOW-Word
+ REG_LEISTUNG_H      = 734   # Leistung HIGH-Word (W)
+ REG_LEISTUNG_L      = 735   # Leistung LOW-Word
+ 
++# Wärmezähler integriert – Durchfluss und Temperaturen (16 Bit)
++REG_WZ_DURCHFLUSS_INT   = 745   # WZ Durchfluss int, l/h
++REG_WZ_RL_TEMP          = 746   # WZ Rücklauftemp., x,xx°C
++REG_WZ_VL_TEMP          = 747   # WZ Vorlauftemp., x,xx°C
++REG_WZ_SPREIZUNG        = 748   # WZ Spreizung, x,xx K
++
+ # HK1 Heizkurve – Sollwerte (R/W, Einheit: °C)
+ REG_HK1_VL_SOLL_20AT   = 117   # HK1 VL Soll bei +20°C AT
+ REG_HK1_VL_SOLL_5AT    = 118   # HK1 VL Soll bei +5°C AT
+diff --git a/custom_components/schneid_mr12/coordinator.py b/custom_components/schneid_mr12/coordinator.py
+index 9db89b3..bf61cc3 100644
+--- a/custom_components/schneid_mr12/coordinator.py
++++ b/custom_components/schneid_mr12/coordinator.py
+@@ -41,7 +41,7 @@ _LOGGER = logging.getLogger(__name__)
+ # Rücklesung sieht deshalb nur den Spiegel.
+ WRITE_VERIFY_DELAY = 60  # Sekunden
+ 
+-# Obergrenze für einen kompletten Abfragezyklus (7 Blöcke). Jede einzelne Anfrage
++# Obergrenze für einen kompletten Abfragezyklus (8 Blöcke). Jede einzelne Anfrage
+ # hat zusätzlich das Timeout der Verbindung (10 s); diese Grenze fängt alles ab,
+ # was trotzdem hängen bleibt, damit der Coordinator nie stumm stehen bleibt.
+ UPDATE_TIMEOUT = 60  # Sekunden
+@@ -332,6 +332,18 @@ class SchneidModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+             data["volumen_fw"]     = _read32(regs, 2)         # 40732+40733
+             data["leistung_fw"]    = _read32(regs, 4)         # 40734+40735
+ 
++        # ── Block 3d: Wärmezähler – Durchfluss + Temperaturen (40745-40748, 4 Reg.) ──
++        # 40745: Durchfluss (int, l/h)
++        # 40746: Rücklauftemp. (x,xx °C), 40747: Vorlauftemp. (x,xx °C)
++        # 40748: Spreizung (x,xx K)
++        # Eigener Block: Lehnt das Gerät ihn ab, bleibt Block 3b (Wärmemenge) unberührt.
++        # Beim Durchfluss gilt 126 NICHT als Sentinel (126 l/h ist ein normaler Wert).
++        if (regs := await self._read_block(745, 4)) is not None:
++            if regs[0] not in _SENTINEL_TEMP: data["wz_durchfluss"]            = regs[0]
++            if (v := _temp100(regs[1])) is not None: data["wz_rl_temp"]        = v
++            if (v := _temp100(regs[2])) is not None: data["wz_vl_temp"]        = v
++            if (v := _temp100(regs[3])) is not None: data["wz_spreizung"]      = v
++
+         # ── Block 3c: HK1 Heizkurve-Sollwerte (40117-40121, 5 Reg.) ──────────
+         if (regs := await self._read_block(117, 5)) is not None:
+             if regs[0] not in _SENTINEL: data["hk1_vl_soll_20at"]  = regs[0]   # 40117
+diff --git a/custom_components/schneid_mr12/sensor.py b/custom_components/schneid_mr12/sensor.py
+index 18c2974..3614668 100644
+--- a/custom_components/schneid_mr12/sensor.py
++++ b/custom_components/schneid_mr12/sensor.py
+@@ -17,6 +17,7 @@ from homeassistant.const import (
+     UnitOfPower,
+     UnitOfTemperature,
+     UnitOfVolume,
++    UnitOfVolumeFlowRate,
+ )
+ from homeassistant.core import HomeAssistant
+ from homeassistant.helpers.device_registry import DeviceInfo
+@@ -218,6 +219,50 @@ SENSOR_DESC_FW: tuple[SchneidSensorDescription, ...] = (
+         # Interner Wärmezähler liefert ohne angeschlossenen Zähler dauerhaft 0
+         entity_registry_enabled_default=False,
+     ),
++    SchneidSensorDescription(
++        key="wz_durchfluss",
++        data_key="wz_durchfluss",
++        name="Durchfluss",
++        native_unit_of_measurement=UnitOfVolumeFlowRate.LITERS_PER_HOUR,
++        device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
++        state_class=SensorStateClass.MEASUREMENT,
++        suggested_display_precision=0,
++        icon="mdi:water-sync",
++        # Kommt vom Wärmezähler; ohne angeschlossenen Zähler dauerhaft 0
++        entity_registry_enabled_default=False,
++    ),
++    SchneidSensorDescription(
++        key="wz_vl_temp",
++        data_key="wz_vl_temp",
++        name="Wärmezähler Vorlauf",
++        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
++        device_class=SensorDeviceClass.TEMPERATURE,
++        state_class=SensorStateClass.MEASUREMENT,
++        suggested_display_precision=1,
++        icon="mdi:thermometer-water",
++        entity_registry_enabled_default=False,
++    ),
++    SchneidSensorDescription(
++        key="wz_rl_temp",
++        data_key="wz_rl_temp",
++        name="Wärmezähler Rücklauf",
++        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
++        device_class=SensorDeviceClass.TEMPERATURE,
++        state_class=SensorStateClass.MEASUREMENT,
++        suggested_display_precision=1,
++        icon="mdi:thermometer-water",
++        entity_registry_enabled_default=False,
++    ),
++    SchneidSensorDescription(
++        key="wz_spreizung",
++        data_key="wz_spreizung",
++        name="Wärmezähler Spreizung",
++        native_unit_of_measurement=UnitOfTemperature.KELVIN,
++        state_class=SensorStateClass.MEASUREMENT,
++        suggested_display_precision=1,
++        icon="mdi:thermometer-lines",
++        entity_registry_enabled_default=False,
++    ),
+ )
+ 
+ # ─── Pufferspeicher-Sensoren ──────────────────────────────────────────────────
+@@ -260,6 +305,16 @@ SENSOR_DESC_PUFFER: tuple[SchneidSensorDescription, ...] = (
+         icon="mdi:water-boiler",
+         enum_map=STATUS_BOILERKREIS,
+     ),
++    SchneidSensorDescription(
++        key="vl_lademodul1",
++        data_key="vl_lademodul1",
++        name="Vorlauf Ist Boiler 1",
++        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
++        device_class=SensorDeviceClass.TEMPERATURE,
++        state_class=SensorStateClass.MEASUREMENT,
++        suggested_display_precision=1,
++        icon="mdi:thermometer-water",
++    ),
+     SchneidSensorDescription(
+         key="einschalt_puffer",
+         data_key="einschalt_puffer",
