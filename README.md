@@ -114,7 +114,7 @@ Pumps (heating circuit, buffer) and the power-limitation state as `binary_sensor
 
 ## Energy Dashboard
 
-The **Heat amount** sensor (`sensor.schneid_mr12_waermemenge`) can be added to the Home Assistant Energy Dashboard under **Gas consumption**. The sensor uses `device_class: gas` with the unit `kWh` and is therefore directly compatible.
+The **Heat amount** sensor (`sensor.schneid_mr12_waermemenge`) can be added to the Home Assistant Energy Dashboard under **Gas consumption**. The sensor uses `device_class: energy` with the unit `kWh`, which Home Assistant accepts as a gas source. It is disabled by default (see below), so enable it first.
 
 ---
 

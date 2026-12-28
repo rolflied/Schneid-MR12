@@ -14,7 +14,7 @@ from homeassistant.helpers import device_registry as dr
 
 from .const import CONF_SCAN_INTERVAL, CONF_SLAVE_ID, DEFAULT_SCAN_INTERVAL
 from .coordinator import SchneidConfigEntry, SchneidModbusCoordinator
-from .entity import device_info_main
+from .entity import main_device_fields
 
 PLATFORMS: list[Platform] = [
     Platform.SENSOR,
@@ -50,7 +50,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SchneidConfigEntry) -> b
     # Hauptgerät vorab registrieren: Die Untergeräte (Fernwärme, Puffer,
     # Heizkreise) verweisen per via_device_id auf seine Geräte-ID.
     main_device = dr.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id, **device_info_main(entry.entry_id)
+        config_entry_id=entry.entry_id, **main_device_fields(entry.entry_id)
     )
     coordinator.main_device_id = main_device.id
     entry.runtime_data = coordinator

@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an der Integration. Format angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.4.2] – unveröffentlicht
+
+### Behoben
+- Warnung „calls `DeviceInfo.keys()` or unpacks it“ (Abschaltung in HA
+  2027.12): Das Hauptgerät wird ohne Entpacken von `DeviceInfo` registriert.
+- README: Die Wärmemenge hat seit v0.4.1 die Geräteklasse `energy`, nicht `gas`.
+
 ## [0.4.1] – unveröffentlicht
 
 ### Behoben
@@ -128,7 +135,8 @@ machen, Entitäten anhand eines vollständigen Registerabzugs der Anlage
   Binärsensoren, schreibbaren Sollwerten und Betriebsmodus, Unterteilung in
   Geräte (Station, Fernwärme, Pufferspeicher, Heizkreise), Nur-Lese-Modus.
 
-[0.4.1]: https://github.com/rolflied/Schneid-MR12/compare/v0.4.0...master
+[0.4.2]: https://github.com/rolflied/Schneid-MR12/compare/v0.4.1...master
+[0.4.1]: https://github.com/rolflied/Schneid-MR12/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/rolflied/Schneid-MR12/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/rolflied/Schneid-MR12/compare/7c92a3c...ccr-32dc38b4-9q7lxn
 [0.2.0]: https://github.com/rolflied/Schneid-MR12/compare/6880ec6...7c92a3c
