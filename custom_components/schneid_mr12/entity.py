@@ -1,5 +1,7 @@
 """Basis-Entity und Geräte-Info-Helfer für Schneid MR-12."""
 
+from typing import Any
+
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -7,18 +9,25 @@ from .const import DOMAIN
 from .coordinator import SchneidModbusCoordinator
 
 
-def device_info_main(entry_id: str) -> DeviceInfo:
-    """Hauptgerät: Schneid MR-12 Übergabestation.
+def main_device_fields(entry_id: str) -> dict[str, Any]:
+    """Felder des Hauptgeräts als einfaches Dict.
 
-    Wird in ``async_setup_entry`` vor den Plattformen registriert, damit die
-    Untergeräte per ``via_device_id`` (HA 2026.8+) darauf verweisen können.
+    Damit registriert ``async_setup_entry`` das Hauptgerät vor den Plattformen,
+    sodass die Untergeräte per ``via_device_id`` (HA 2026.8+) darauf verweisen
+    können. ``DeviceInfo`` selbst lässt sich ab HA 2027.12 nicht mehr mit ``**``
+    entpacken.
     """
-    return DeviceInfo(
-        identifiers={(DOMAIN, entry_id)},
-        name="Schneid MR-12",
-        manufacturer="Schneid",
-        model="MR-12",
-    )
+    return {
+        "identifiers": {(DOMAIN, entry_id)},
+        "name": "Schneid MR-12",
+        "manufacturer": "Schneid",
+        "model": "MR-12",
+    }
+
+
+def device_info_main(entry_id: str) -> DeviceInfo:
+    """Hauptgerät: Schneid MR-12 Übergabestation."""
+    return DeviceInfo(**main_device_fields(entry_id))
 
 
 def device_info_fw(entry_id: str, via_device_id: str) -> DeviceInfo:
